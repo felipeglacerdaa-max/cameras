@@ -1,0 +1,6 @@
+{
+  "url": "https://SEU_PROJETO.supabase.co",
+  "key": "SUA_ANON_KEY_OU_SERVICE_ROLE_KEY",
+  "table": "cameras",
+  "notes": "Preencha os valores reais e mantenha as chaves em ambiente seguro."
+}

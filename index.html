@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PPA Dashboard Profissional | Gerenciamento Avançado</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      :root {
+        --bg: #06121e;
+        --bg-2: #0d1b2a;
+        --panel: rgba(14, 23, 34, 0.96);
+        --panel-soft: rgba(20, 31, 45, 0.9);
+        --primary: #38bdf8;
+        --primary-strong: #0ea5e9;
+        --accent: #22c55e;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --text: #edf6ff;
+        --muted: #a7b7c8;
+        --line: rgba(148, 163, 184, 0.18);
+        --shadow: rgba(2, 6, 23, 0.42);
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; min-height: 100%; font-family: ''Segoe UI'', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, var(--bg) 0%, var(--bg-2) 45%, #0b1320 100%);
+        color: var(--text);
+      }
+      body { min-height: 100vh; }
+      button, input, select, textarea { font: inherit; }
+      .hidden { display: none !important; }
+
+      /* ===== LOGIN SCREEN ===== */
+      .auth-shell {
+        min-height: 100vh; display: grid; place-items: center; padding: 26px;
+      }
+
+      .auth-box {
+        width: min(460px, 100%); background: rgba(15, 23, 42, 0.95);
+        border: 1px solid var(--line); border-radius: 22px;
+        box-shadow: 0 18px 38px var(--shadow); padding: 30px 28px;
+      }
+
+      .brand-header {
+        text-align: center; margin-bottom: 20px;
+      }
+
+      .brand-badge {
+        width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 18px;
+        display: grid; place-items: center; font-weight: 700; font-size: 2rem;
+        color: #062235; background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      }
+
+      .brand-header h1 { margin: 0; font-size: 2rem; }
+      .brand-header p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+      .auth-form { display: grid; gap: 14px; }
+
+      .form-group {
+        display: flex; flex-direction: column; gap: 6px;
+      }
+
+      label {
+        color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      }
+
+      input, select, textarea {
+        padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+        background: rgba(17, 24, 39, 0.9); color: var(--text); transition: 0.2s;
+      }
+
+      input:focus, select:focus, textarea:focus {
+        outline: none; border-color: rgba(56, 189, 248, 0.75);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+      }
+
+      .btn-primary, .btn-secondary, .btn-danger, .btn-small, .btn-export {
+        border: none; border-radius: 12px; cursor: pointer; font-weight: 700;
+        transition: 0.2s ease; padding: 12px 18px;
+      }
+
+      .btn-primary {
+        width: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+        color: #061b2a; font-weight: 800;
+      }
+
+      .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(56, 189, 248, 0.3); }
+
+      .btn-secondary {
+        padding: 10px 14px; background: rgba(148, 163, 184, 0.12); color: var(--text);
+        border: 1px solid var(--line);
+      }
+
+      .btn-danger {
+        padding: 10px 14px; background: rgba(239, 68, 68, 0.12); color: #fecaca;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+      }
+
+      .btn-small { padding: 8px 12px; font-size: 0.8rem; }
+
+      .btn-export {
+        padding: 10px 16px; background: rgba(34, 197, 94, 0.12); color: #86efac;
+        border: 1px solid rgba(34, 197, 94, 0.2);
+      }
+
+      .auth-footer {
+        margin-top: 18px; color: var(--muted); font-size: 0.8rem; text-align: center;
+      }
+
+      .form-error, .form-success {
+        min-height: 18px; margin-top: 10px; font-size: 0.82rem; border-radius: 8px;
+        padding: 8px 12px;
+      }
+
+      .form-error { color: #fecaca; background: rgba(239, 68, 68, 0.1); }
+      .form-success { color: #86efac; background: rgba(34, 197, 94, 0.1); }
+
+      /* ===== APP SHELL ===== */
+      .app-shell { width: 100%; min-height: 100vh; padding: 24px; }
+
+      .dashboard { max-width: 1800px; margin: 0 auto; }
+
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 18px; padding: 18px 22px; background: rgba(17, 24, 39, 0.9);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 26px var(--shadow);
+        margin-bottom: 22px; flex-wrap: wrap;
+      }
+
+      .topbar h2 { margin: 0; font-size: clamp(1.5rem, 2vw, 2.3rem); flex: 1; }
+
+      .topbar-actions {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      }
+
+      .user-chip {
+        display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
+        border-radius: 999px; background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.2); color: var(--primary); font-weight: 700;
+      }
+
+      /* ===== PANELS ===== */
+      .control-panel {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 22px; margin-bottom: 22px;
+      }
+
+      .panel {
+        background: rgba(17, 24, 39, 0.94); border: 1px solid var(--line);
+        border-radius: 20px; box-shadow: 0 12px 26px var(--shadow); padding: 20px;
+      }
+
+      .panel h3 { margin: 0 0 18px; font-size: 1.1rem; }
+
+      .stats-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px; margin-bottom: 22px;
+      }
+
+      .stat-card {
+        background: rgba(15, 23, 42, 0.8); border-radius: 14px; border: 1px solid var(--line);
+        padding: 16px 14px; text-align: center;
+      }
+
+      .stat-card small { display: block; color: var(--muted); margin-bottom: 8px; }
+      .stat-card strong { font-size: 1.7rem; color: var(--primary); }
+
+      /* ===== FILTERS & SEARCH ===== */
+      .filter-bar {
+        display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
+      }
+
+      .filter-bar input, .filter-bar select {
+        flex: 1; min-width: 150px;
+      }
+
+      /* ===== CAMERA GRID ===== */
+      .camera-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px; margin-top: 18px;
+      }
+
+      .camera-slot {
+        background: rgba(15, 23, 42, 0.8); border: 1px solid var(--line);
+        border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+        transition: 0.3s;
+      }
+
+      .camera-slot:hover {
+        border-color: var(--primary); box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2);
+      }
+
+      .camera-slot.empty {
+        border: 2px dashed var(--line); align-items: center; justify-content: center;
+        min-height: 300px; text-align: center; color: var(--muted);
+      }
+
+      .camera-preview {
+        width: 100%; height: 200px; background: #000;
+        border-bottom: 1px solid var(--line); position: relative;
+        overflow: hidden;
+      }
+
+      .camera-preview video {
+        width: 100%; height: 100%; object-fit: cover;
+      }
+
+      .camera-preview canvas {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      }
+
+      .motion-indicator {
+        position: absolute; top: 10px; right: 10px; width: 12px; height: 12px;
+        border-radius: 50%; background: rgba(34, 197, 94, 0.8); box-shadow: 0 0 8px var(--accent);
+        animation: pulse 1.5s infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; } 50% { opacity: 0.5; }
+      }
+
+      .camera-info {
+        padding: 14px 16px; flex: 1; display: flex; flex-direction: column;
+      }
+
+      .camera-name {
+        font-size: 1rem; font-weight: 700; margin: 0;
+      }
+
+      .camera-meta {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px;
+        font-size: 0.75rem; color: var(--muted); margin: 10px 0;
+      }
+
+      .camera-meta strong { color: var(--text); display: block; }
+
+      .status-badge {
+        display: inline-block; padding: 4px 8px; border-radius: 6px;
+        font-size: 0.7rem; font-weight: 700; width: fit-content;
+      }
+
+      .status-online { background: rgba(34, 197, 94, 0.12); color: #86efac; }
+      .status-offline { background: rgba(239, 68, 68, 0.12); color: #fecaca; }
+
+      .camera-actions {
+        display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+      }
+
+      .camera-actions button {
+        flex: 1; min-width: 70px;
+      }
+
+      .empty-state {
+        border: 1px dashed var(--line); border-radius: 14px; padding: 26px 16px;
+        text-align: center; color: var(--muted); background: rgba(15, 23, 42, 0.4);
+      }
+
+      /* ===== MODAL ===== */
+      .modal {
+        display: none; position: fixed; top: 0; left: 0; width: 100%;
+        height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 1000;
+        align-items: center; justify-content: center;
+      }
+
+      .modal.active { display: flex; }
+
+      .modal-content {
+        background: rgba(15, 23, 42, 0.95); border: 1px solid var(--line);
+        border-radius: 20px; padding: 28px; max-width: 600px; width: 90%;
+        max-height: 90vh; overflow-y: auto;
+      }
+
+      .modal-header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .modal-header h2 { margin: 0; font-size: 1.5rem; }
+
+      .close-btn {
+        background: none; border: none; color: var(--muted); font-size: 1.5rem;
+        cursor: pointer; padding: 0; width: 28px; height: 28px;
+      }
+
+      .close-btn:hover { color: var(--text); }
+
+      .form-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+      }
+
+      .form-full { grid-column: 1 / -1; }
+
+      /* ===== RESPONSIVE ===== */
+      @media (max-width: 768px) {
+        .camera-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+        .control-panel { grid-template-columns: 1fr; }
+        .topbar { flex-direction: column; align-items: flex-start; }
+        .filter-bar { flex-direction: column; }
+        .filter-bar input, .filter-bar select { width: 100%; }
+      }
+
+      @media (max-width: 480px) {
+        .camera-grid { grid-template-columns: 1fr; }
+        .modal-content { width: 95%; padding: 20px; }
+      }
+
+      .tab-group {
+        display: flex; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+      }
+
+      .tab-btn {
+        padding: 8px 14px; background: none; border: none; color: var(--muted);
+        border-bottom: 2px solid transparent; cursor: pointer; transition: 0.2s;
+      }
+
+      .tab-btn.active {
+        color: var(--primary); border-bottom-color: var(--primary);
+      }
+
+      .tab-content { display: none; }
+      .tab-content.active { display: block; }
+
+      .images-gallery {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 10px; margin-top: 14px;
+      }
+
+      .thumb-img {
+        width: 100%; aspect-ratio: 1 / 1; border-radius: 8px;
+        border: 1px solid var(--line); object-fit: cover; cursor: pointer;
+      }
+
+      .thumb-img:hover { border-color: var(--primary); }
+    </style>
+  </head>
+  <body>
+    <!-- LOGIN SCREEN -->
+    <div id="authScreen" class="auth-shell">
+      <div class="auth-box">
+        <div class="brand-header">
+          <h1>Dashboard câmeras</h1>
+        </div>
+
+        <form id="authForm" class="auth-form">
+          <div class="form-group">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" type="email" placeholder="seu@email.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="authPassword">Senha</label>
+            <input id="authPassword" type="password" placeholder="••••••••" required />
+          </div>
+
+          <button type="submit" class="btn-primary">Entrar</button>
+          <div id="authError" class="form-error"></div>
+          <div id="authSuccess" class="form-success"></div>
+        </form>
+
+        <div class="auth-footer">• Autenticação real</div>
+      </div>
+    </div>
+
+    <!-- APP SCREEN -->
+    <div id="appScreen" class="app-shell hidden">
+      <div class="dashboard">
+        <header class="topbar">
+          <h2>PPA Dashboard Profissional</h2>
+          <div class="topbar-actions">
+            <span class="user-chip" id="userEmail">usuario@email.com</span>
+            <button id="exportCsvBtn" class="btn-export btn-small" title="Exportar CSV">📥 CSV</button>
+            <button id="logoutBtn" class="btn-secondary btn-small">Sair</button>
+          </div>
+        </header>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <small>Total</small>
+            <strong id="totalCameras">0</strong>
+          </div>
+          <div class="stat-card">
+            <small>Online</small>
+            <strong id="onlineCameras">0</strong>
+          </div>
+          <div class="stat-card">
+            <small>Offline</small>
+            <strong id="offlineCameras">0</strong>
+          </div>
+          <div class="stat-card">
+            <small>Imagens</small>
+            <strong id="totalImages">0</strong>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="control-panel">
+          <div class="panel">
+            <h3>🎬 Adicionar Câmera</h3>
+            <button id="addCameraBtn" class="btn-primary">+ Nova câmera</button>
+          </div>
+
+          <div class="panel">
+            <h3>🔍 Filtros</h3>
+            <div class="filter-bar">
+              <input id="searchCameraName" type="text" placeholder="Buscar por nome..." />
+              <select id="filterSector">
+                <option value="">Todos os setores</option>
+              </select>
+              <select id="filterStatus">
+                <option value="">Todos os status</option>
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAMERA GRID -->
+        <div id="cameraGrid" class="camera-grid"></div>
+      </div>
+    </div>
+
+    <!-- CAMERA MODAL -->
+    <div id="cameraModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalTitle">Adicionar Câmera</h2>
+          <button class="close-btn" id="closeModalBtn">&times;</button>
+        </div>
+
+        <div class="tab-group">
+          <button class="tab-btn active" data-tab="camera-info">Informações</button>
+          <button class="tab-btn" data-tab="camera-images">Imagens</button>
+        </div>
+
+        <div id="camera-info" class="tab-content active">
+          <form id="cameraForm" class="form-grid">
+            <div class="form-group">
+              <label for="cameraName">Nome da câmera</label>
+              <input id="cameraName" type="text" placeholder="Ex.: Entrada principal" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraSerial">Serial (SN)</label>
+              <input id="cameraSerial" type="text" placeholder="SN da câmera" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraMac">MAC Address</label>
+              <input id="cameraMac" type="text" placeholder="00:88:9A:E8:FA:61" />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraIp">IP Address</label>
+              <input id="cameraIp" type="text" placeholder="192.168.1.10" />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraSector">Setor</label>
+              <input id="cameraSector" type="text" placeholder="Ex.: Entrada, Corredor, Estoque" />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraModel">Modelo</label>
+              <input id="cameraModel" type="text" value="PPA Bullet IP" />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraUrl">URL do painel</label>
+              <input id="cameraUrl" type="url" placeholder="http://192.168.1.10" />
+            </div>
+
+            <div class="form-group">
+              <label for="cameraStatus">Status</label>
+              <select id="cameraStatus">
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="cameraObs">Observações</label>
+              <textarea id="cameraObs" rows="3" placeholder="Notas sobre a câmera"></textarea>
+            </div>
+
+            <div class="form-full">
+              <label>
+                <input type="checkbox" id="enableMotionDetection" />
+                Detectar movimento e salvar imagens automaticamente
+              </label>
+            </div>
+
+            <div class="form-full" style="display: flex; gap: 10px;">
+              <button type="submit" class="btn-primary" style="flex: 1;">Salvar câmera</button>
+              <button type="button" id="deleteCameraBtn" class="btn-danger" style="flex: 0.5;">Remover</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="camera-images" class="tab-content">
+          <div id="imagesContainer">
+            <p style="color: var(--muted);">Carregando imagens...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ===== SUPABASE CONFIG =====
+      const SUPABASE_URL = localStorage.getItem(''supabase_url'') || ''https://seu-projeto.supabase.co'';
+      const SUPABASE_ANON_KEY = localStorage.getItem(''supabase_key'') || ''sua-chave-anon'';
+
+      let supabase = null;
+      let currentUser = null;
+      let currentCameraId = null;
+      let motionDetectionActive = {};
+
+      // ===== INIT SUPABASE =====
+      async function initSupabase() {
+        try {
+          supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data, error } = await supabase.auth.getUser();
+          if (!error && data.user) {
+            currentUser = data.user;
+            showAppScreen();
+            loadAllCameras();
+            loadAllSectors();
+          } else {
+            showAuthScreen();
+          }
+        } catch (error) {
+          console.error(''Supabase init error:'', error);
+          showAuthScreen();
+        }
+      }
+
+      // ===== AUTH HANDLERS =====
+      function showAuthScreen() {
+        document.getElementById(''authScreen'').classList.remove(''hidden'');
+        document.getElementById(''appScreen'').classList.add(''hidden'');
+      }
+
+      function showAppScreen() {
+        document.getElementById(''authScreen'').classList.add(''hidden'');
+        document.getElementById(''appScreen'').classList.remove(''hidden'');
+        document.getElementById(''userEmail'').textContent = currentUser?.email || ''Usuário'';
+      }
+
+      document.getElementById(''authForm'').addEventListener(''submit'', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById(''authEmail'').value;
+        const password = document.getElementById(''authPassword'').value;
+        const errorDiv = document.getElementById(''authError'');
+        const successDiv = document.getElementById(''authSuccess'');
+
+        errorDiv.textContent = '''';
+        successDiv.textContent = '''';
+
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+
+          currentUser = data.user;
+          successDiv.textContent = ''Login realizado com sucesso!'';
+          setTimeout(() => {
+            document.getElementById(''authForm'').reset();
+            showAppScreen();
+            loadAllCameras();
+            loadAllSectors();
+          }, 1000);
+        } catch (error) {
+          errorDiv.textContent = error.message || ''Erro ao fazer login'';
+        }
+      });
+
+      document.getElementById(''logoutBtn'').addEventListener(''click'', async () => {
+        try {
+          await supabase.auth.signOut();
+          currentUser = null;
+          document.getElementById(''authForm'').reset();
+          showAuthScreen();
+        } catch (error) {
+          console.error(''Logout error:'', error);
+        }
+      });
+
+      // ===== CAMERA MANAGEMENT =====
+      async function loadAllCameras() {
+        try {
+          const { data, error } = await supabase
+            .from(''cameras'')
+            .select(''*'')
+            .eq(''user_id'', currentUser.id)
+            .order(''created_at'', { ascending: false });
+
+          if (error) throw error;
+          renderCameras(data || []);
+          updateStats(data || []);
+        } catch (error) {
+          console.error(''Load cameras error:'', error);
+        }
+      }
+
+      async function loadAllSectors() {
+        try {
+          const { data, error } = await supabase
+            .from(''cameras'')
+            .select(''sector'')
+            .eq(''user_id'', currentUser.id)
+            .not(''sector'', ''is'', null);
+
+          if (error) throw error;
+
+          const sectors = [...new Set(data.map(c => c.sector).filter(Boolean))];
+          const select = document.getElementById(''filterSector'');
+          sectors.forEach(sector => {
+            const option = document.createElement(''option'');
+            option.value = sector;
+            option.textContent = sector;
+            select.appendChild(option);
+          });
+        } catch (error) {
+          console.error(''Load sectors error:'', error);
+        }
+      }
+
+      function renderCameras(cameras) {
+        const grid = document.getElementById(''cameraGrid'');
+        const searchTerm = document.getElementById(''searchCameraName'').value.toLowerCase();
+        const sectorFilter = document.getElementById(''filterSector'').value;
+        const statusFilter = document.getElementById(''filterStatus'').value;
+
+        const filtered = cameras.filter(c => {
+          const matchSearch = !searchTerm || c.name.toLowerCase().includes(searchTerm);
+          const matchSector = !sectorFilter || c.sector === sectorFilter;
+          const matchStatus = !statusFilter || c.status === statusFilter;
+          return matchSearch && matchSector && matchStatus;
+        });
+
+        if (!filtered.length) {
+          grid.innerHTML = ''<div class="empty-state" style="grid-column: 1/-1;">Nenhuma câmera encontrada. Adicione uma nova!</div>'';
+          return;
+        }
+
+        grid.innerHTML = filtered.map(camera => `
+          <div class="camera-slot">
+            <div class="camera-preview">
+              <canvas id="canvas-${camera.id}"></canvas>
+              ${camera.status === ''online'' && motionDetectionActive[camera.id] ? ''<div class="motion-indicator"></div>'' : ''''}
+            </div>
+            <div class="camera-info">
+              <h3 class="camera-name">${camera.name}</h3>
+              <div class="camera-meta">
+                <div><strong>SN:</strong> ${camera.serial || ''N/A''}</div>
+                <div><strong>Setor:</strong> ${camera.sector || ''Geral''}</div>
+                <div><strong>IP:</strong> ${camera.ip || ''N/A''}</div>
+                <div><strong>Status:</strong> <span class="status-badge status-${camera.status}">${camera.status}</span></div>
+              </div>
+              <div class="camera-actions">
+                <button class="btn-secondary btn-small" onclick="editCamera(''${camera.id}'')">Editar</button>
+                <button class="btn-export btn-small" onclick="viewImages(''${camera.id}'', ''${camera.name}'')">Fotos</button>
+              </div>
+            </div>
+          </div>
+        `).join('''');
+      }
+
+      function updateStats(cameras) {
+        const total = cameras.length;
+        const online = cameras.filter(c => c.status === ''online'').length;
+        const offline = total - online;
+
+        document.getElementById(''totalCameras'').textContent = total;
+        document.getElementById(''onlineCameras'').textContent = online;
+        document.getElementById(''offlineCameras'').textContent = offline;
+
+        // TODO: Load total images count from storage
+      }
+
+      // ===== MODAL HANDLERS =====
+      document.getElementById(''addCameraBtn'').addEventListener(''click'', () => {
+        currentCameraId = null;
+        document.getElementById(''modalTitle'').textContent = ''Adicionar Nova Câmera'';
+        document.getElementById(''cameraForm'').reset();
+        document.getElementById(''deleteCameraBtn'').classList.add(''hidden'');
+        document.getElementById(''cameraModal'').classList.add(''active'');
+      });
+
+      function editCamera(cameraId) {
+        currentCameraId = cameraId;
+        // Load camera data and populate form
+        document.getElementById(''modalTitle'').textContent = ''Editar Câmera'';
+        document.getElementById(''deleteCameraBtn'').classList.remove(''hidden'');
+        document.getElementById(''cameraModal'').classList.add(''active'');
+      }
+
+      async function viewImages(cameraId, cameraName) {
+        currentCameraId = cameraId;
+        document.getElementById(''modalTitle'').textContent = `Imagens - ${cameraName}`;
+        document.getElementById(''cameraModal'').classList.add(''active'');
+
+        // Switch to images tab
+        document.querySelectorAll(''.tab-btn'').forEach(btn => btn.classList.remove(''active''));
+        document.querySelectorAll(''.tab-content'').forEach(tab => tab.classList.remove(''active''));
+        document.querySelector(''[data-tab="camera-images"]'').classList.add(''active'');
+        document.getElementById(''camera-images'').classList.add(''active'');
+
+        // Load images
+        try {
+          const { data, error } = await supabase.storage
+            .from(''camera-images'')
+            .list(`${cameraId}/`);
+
+          if (error) throw error;
+
+          const container = document.getElementById(''imagesContainer'');
+          if (!data || data.length === 0) {
+            container.innerHTML = ''<p style="color: var(--muted);">Nenhuma imagem capturada ainda.</p>'';
+            return;
+          }
+
+          const imageUrls = data.map(file => {
+            const { data: { publicUrl } } = supabase.storage
+              .from(''camera-images'')
+              .getPublicUrl(`${cameraId}/${file.name}`);
+            return publicUrl;
+          });
+
+          container.innerHTML = ''<div class="images-gallery">'' +
+            imageUrls.map(url => `<img class="thumb-img" src="${url}" />`).join('''') +
+            ''</div>'';
+        } catch (error) {
+          console.error(''Load images error:'', error);
+          document.getElementById(''imagesContainer'').innerHTML = ''<p style="color: var(--muted);">Erro ao carregar imagens.</p>'';
+        }
+      }
+
+      document.getElementById(''closeModalBtn'').addEventListener(''click'', () => {
+        document.getElementById(''cameraModal'').classList.remove(''active'');
+      });
+
+      document.querySelectorAll(''.tab-btn'').forEach(btn => {
+        btn.addEventListener(''click'', () => {
+          document.querySelectorAll(''.tab-btn'').forEach(b => b.classList.remove(''active''));
+          document.querySelectorAll(''.tab-content'').forEach(t => t.classList.remove(''active''));
+          btn.classList.add(''active'');
+          document.getElementById(btn.dataset.tab).classList.add(''active'');
+        });
+      });
+
+      document.getElementById(''cameraForm'').addEventListener(''submit'', async (e) => {
+        e.preventDefault();
+
+        const cameraData = {
+          user_id: currentUser.id,
+          name: document.getElementById(''cameraName'').value,
+          serial: document.getElementById(''cameraSerial'').value,
+          mac: document.getElementById(''cameraMac'').value,
+          ip: document.getElementById(''cameraIp'').value,
+          sector: document.getElementById(''cameraSector'').value,
+          model: document.getElementById(''cameraModel'').value,
+          url: document.getElementById(''cameraUrl'').value,
+          status: document.getElementById(''cameraStatus'').value,
+          obs: document.getElementById(''cameraObs'').value,
+          motion_detection_enabled: document.getElementById(''enableMotionDetection'').checked
+        };
+
+        try {
+          let result;
+          if (currentCameraId) {
+            result = await supabase
+              .from(''cameras'')
+              .update(cameraData)
+              .eq(''id'', currentCameraId);
+          } else {
+            result = await supabase
+              .from(''cameras'')
+              .insert([cameraData]);
+          }
+
+          if (result.error) throw result.error;
+
+          document.getElementById(''cameraModal'').classList.remove(''active'');
+          loadAllCameras();
+        } catch (error) {
+          alert(''Erro ao salvar câmera: '' + error.message);
+        }
+      });
+
+      document.getElementById(''deleteCameraBtn'').addEventListener(''click'', async () => {
+        if (!currentCameraId || !confirm(''Tem certeza que deseja remover esta câmera?'')) return;
+
+        try {
+          const { error } = await supabase
+            .from(''cameras'')
+            .delete()
+            .eq(''id'', currentCameraId);
+
+          if (error) throw error;
+
+          document.getElementById(''cameraModal'').classList.remove(''active'');
+          loadAllCameras();
+        } catch (error) {
+          alert(''Erro ao remover câmera: '' + error.message);
+        }
+      });
+
+      // ===== FILTERS =====
+      document.getElementById(''searchCameraName'').addEventListener(''input'', loadAllCameras);
+      document.getElementById(''filterSector'').addEventListener(''change'', loadAllCameras);
+      document.getElementById(''filterStatus'').addEventListener(''change'', loadAllCameras);
+
+      // ===== EXPORT CSV =====
+      document.getElementById(''exportCsvBtn'').addEventListener(''click'', async () => {
+        try {
+          const { data, error } = await supabase
+            .from(''cameras'')
+            .select(''*'')
+            .eq(''user_id'', currentUser.id);
+
+          if (error) throw error;
+
+          const csv = [
+            [''Nome'', ''Serial'', ''MAC'', ''IP'', ''Setor'', ''Modelo'', ''Status'', ''URL'', ''Observações''],
+            ...data.map(c => [
+              c.name, c.serial, c.mac, c.ip, c.sector, c.model, c.status, c.url, c.obs
+            ])
+          ]
+            .map(row => row.map(cell => `"${(cell || '''').toString().replace(/"/g, ''""'')}"`).join('',''))
+            .join(''\n'');
+
+          const blob = new Blob([csv], { type: ''text/csv'' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement(''a'');
+          a.href = url;
+          a.download = `cameras-${new Date().toISOString().split(''T'')[0]}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (error) {
+          alert(''Erro ao exportar CSV: '' + error.message);
+        }
+      });
+
+      // ===== INIT =====
+      window.addEventListener(''load'', initSupabase);
+    </script>
+  </body>
+</html>

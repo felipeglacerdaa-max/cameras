@@ -1,0 +1,259 @@
+{
+  "project": {
+    "name": "PPA Dashboard Profissional",
+    "version": "2.0",
+    "description": "Gerenciamento avançado de câmeras IP com Supabase"
+  },
+  "supabase": {
+    "url": "https://SEU-PROJETO.supabase.co",
+    "anonKey": "COLE_SUA_ANON_KEY_AQUI",
+    "serviceRoleKey": "COLE_SUA_SERVICE_ROLE_KEY_AQUI"
+  },
+  "features": {
+    "authentication": {
+      "enabled": true,
+      "provider": "supabase_auth",
+      "description": "Autenticação real com email e senha via Supabase"
+    },
+    "camera_management": {
+      "enabled": true,
+      "features": [
+        "Adicionar/editar/remover câmeras",
+        "Armazenar serial, MAC, IP, setor",
+        "Status online/offline",
+        "Observações e metadados"
+      ]
+    },
+    "motion_detection": {
+      "enabled": true,
+      "description": "Detecta movimento via Canvas",
+      "sensitivity_levels": "1-100",
+      "capture_format": "JPEG"
+    },
+    "image_storage": {
+      "enabled": true,
+      "provider": "supabase_storage",
+      "bucket": "camera-images",
+      "max_file_size_mb": 5,
+      "retention_days": 30
+    },
+    "filtering": {
+      "enabled": true,
+      "filters": [
+        "Por nome",
+        "Por setor",
+        "Por status (online/offline)"
+      ]
+    },
+    "export": {
+      "enabled": true,
+      "formats": ["CSV"],
+      "fields": [
+        "Nome",
+        "Serial",
+        "MAC",
+        "IP",
+        "Setor",
+        "Modelo",
+        "Status",
+        "URL",
+        "Observações"
+      ]
+    },
+    "row_level_security": {
+      "enabled": true,
+      "description": "Cada usuário vê apenas seus dados"
+    }
+  },
+  "database_schema": {
+    "tables": [
+      {
+        "name": "cameras",
+        "description": "Dados principais das câmeras",
+        "fields": [
+          "id (UUID)",
+          "user_id (UUID, FK auth.users)",
+          "name (TEXT)",
+          "serial (TEXT, UNIQUE per user)",
+          "mac (TEXT)",
+          "ip (TEXT)",
+          "sector (TEXT)",
+          "model (TEXT)",
+          "url (TEXT)",
+          "status (TEXT: online/offline)",
+          "obs (TEXT)",
+          "motion_detection_enabled (BOOLEAN)",
+          "created_at (TIMESTAMPTZ)",
+          "updated_at (TIMESTAMPTZ)"
+        ]
+      },
+      {
+        "name": "camera_captures",
+        "description": "Imagens capturadas com detecção de movimento",
+        "fields": [
+          "id (UUID)",
+          "camera_id (UUID, FK cameras.id)",
+          "user_id (UUID, FK auth.users)",
+          "capture_time (TIMESTAMPTZ)",
+          "motion_detected (BOOLEAN)",
+          "image_path (TEXT)",
+          "thumbnail_path (TEXT)",
+          "file_size_bytes (INTEGER)",
+          "metadata (JSONB)",
+          "created_at (TIMESTAMPTZ)"
+        ]
+      }
+    ],
+    "storage": {
+      "bucket": "camera-images",
+      "public": true,
+      "structure": "{user_id}/{camera_id}/{timestamp}_{type}.jpg"
+    }
+  },
+  "setup_checklist": [
+    {
+      "step": 1,
+      "title": "Criar projeto Supabase",
+      "instructions": [
+        "Acesse supabase.com",
+        "Crie um novo projeto",
+        "Anote URL e chave anon",
+        "Criar usuário de teste"
+      ],
+      "status": "⏳ Pendente"
+    },
+    {
+      "step": 2,
+      "title": "Executar schema SQL",
+      "instructions": [
+        "Copie conteúdo de supabase-schema-pro.sql",
+        "Vá para SQL Editor no Supabase",
+        "Cole e execute",
+        "Aguarde conclusão"
+      ],
+      "status": "⏳ Pendente"
+    },
+    {
+      "step": 3,
+      "title": "Criar Storage bucket",
+      "instructions": [
+        "Vá para Storage no Supabase",
+        "Crie bucket: camera-images",
+        "Marque como público",
+        "Confirme criação"
+      ],
+      "status": "⏳ Pendente"
+    },
+    {
+      "step": 4,
+      "title": "Abrir dashboard",
+      "instructions": [
+        "Abra index.html no navegador",
+        "Login com email/senha criados",
+        "Verifique dashboard carregado"
+      ],
+      "status": "⏳ Pendente"
+    },
+    {
+      "step": 5,
+      "title": "Adicionar câmeras",
+      "instructions": [
+        "Clique em '+ Nova câmera'",
+        "Preencha dados da câmera",
+        "Ative detecção de movimento se desejado",
+        "Salve a câmera"
+      ],
+      "status": "⏳ Pendente"
+    }
+  ],
+  "technical_details": {
+    "frontend": {
+      "html5": true,
+      "css3": true,
+      "javascript_es6": true,
+      "libraries": [
+        "Supabase JS (v2)",
+        "Canvas API",
+        "Fetch API"
+      ]
+    },
+    "backend": {
+      "database": "PostgreSQL (Supabase)",
+      "storage": "S3-compatible (Supabase Storage)",
+      "auth": "Supabase Auth (JWT)",
+      "security": [
+        "Row Level Security (RLS)",
+        "HTTPS only",
+        "CORS configured"
+      ]
+    },
+    "performance": {
+      "responsive_design": true,
+      "mobile_optimized": true,
+      "lazy_loading": true,
+      "caching": "localStorage + browser cache"
+    }
+  },
+  "api_examples": {
+    "list_cameras": {
+      "method": "GET (SELECT)",
+      "endpoint": "supabase.from('cameras').select('*')",
+      "filter": ".eq('user_id', userId)",
+      "returns": "Array de câmeras"
+    },
+    "create_camera": {
+      "method": "POST (INSERT)",
+      "endpoint": "supabase.from('cameras').insert([{...}])",
+      "required_fields": ["user_id", "name", "serial"]
+    },
+    "update_camera": {
+      "method": "PATCH (UPDATE)",
+      "endpoint": "supabase.from('cameras').update({...}).eq('id', cameraId)"
+    },
+    "delete_camera": {
+      "method": "DELETE",
+      "endpoint": "supabase.from('cameras').delete().eq('id', cameraId)"
+    },
+    "upload_image": {
+      "method": "POST",
+      "endpoint": "supabase.storage.from('camera-images').upload(path, blob)",
+      "path_format": "{userId}/{cameraId}/{timestamp}.jpg"
+    },
+    "export_csv": {
+      "method": "GET + Transform",
+      "process": "Select all + format CSV + download",
+      "trigger": "Botão exportar"
+    }
+  },
+  "security_notes": [
+    "Todos os dados são privados por padrão (RLS ativado)",
+    "Usuários só veem suas próprias câmeras e imagens",
+    "Senhas armazenadas com hash seguro no Supabase",
+    "Sessions gerenciadas por JWT",
+    "CORS restrito a domínios configurados",
+    "Não armazene dados sensíveis em localStorage"
+  ],
+  "troubleshooting": {
+    "auth_error": "Verifique email/senha e confirmação de email",
+    "no_cameras": "Confirme RLS policies e permissões do usuário",
+    "images_not_uploading": "Verifique bucket e storage policies",
+    "filters_not_working": "Recarregue página e verifique dados preenchidos",
+    "slow_performance": "Verificar índices no banco, limpar cache browser"
+  },
+  "file_structure": {
+    "index.html": "Dashboard principal com UI/UX profissional",
+    "motion-detector.js": "Classes para detecção de movimento",
+    "supabase-schema-pro.sql": "Schema SQL completo para PostgreSQL",
+    "SETUP.md": "Documentação de configuração passo a passo",
+    "README.md": "Visão geral do projeto",
+    "supabase-config.example.json": "Exemplo de configuração (OBSOLETO)"
+  },
+  "next_steps": [
+    "Implementar live streaming de câmeras",
+    "Adicionar reconhecimento facial com ML",
+    "Criar timeline de eventos",
+    "Integrar alertas (email, WhatsApp)",
+    "Desenvolver API mobile",
+    "Integração com sistemas de acesso"
+  ]
+}
